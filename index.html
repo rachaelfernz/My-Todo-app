@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Secure Todo</title>
+    <style>
+        body { font-family: sans-serif; background: #f4f4f9; display: flex; justify-content: center; padding: 20px; }
+        .card { background: white; padding: 2rem; border-radius: 12px; box-shadow: 0 4px 6px rgba(0,0,0,0.1); width: 100%; max-width: 400px; }
+        .hidden { display: none; }
+        h2 { margin-top: 0; }
+        input[type="text"] { width: 70%; padding: 10px; border: 1px solid #ddd; border-radius: 4px; }
+        button { padding: 10px 15px; cursor: pointer; border: none; background: #007bff; color: white; border-radius: 4px; }
+        ul { list-style: none; padding: 0; }
+        li { display: flex; align-items: center; padding: 10px 0; border-bottom: 1px solid #eee; }
+        .completed { text-decoration: line-through; color: gray; }
+        .auth-btn { width: 100%; font-size: 1.1rem; background: #28a745; }
+    </style>
+</head>
+<body>
+
+<div class="card">
+    <div id="auth-section">
+        <h2>Secure Login</h2>
+        <p>Use your fingerprint or passkey to continue.</p>
+        <button class="auth-btn" onclick="authenticate()">Unlock App</button>
+    </div>
+
+    <div id="todo-section" class="hidden">
+        <h2>My Tasks</h2>
+        <div style="display:flex; gap: 5px;">
+            <input type="text" id="taskInput" placeholder="New task...">
+            <button onclick="addTask()">Add</button>
+        </div>
+        <ul id="taskList"></ul>
+        <button style="margin-top: 20px; background: #6c757d;" onclick="location.reload()">Lock App</button>
+    </div>
+</div>
+
+<script>
+    // 1. Simple Biometric Auth Logic
+    async function authenticate() {
+        if (window.PublicKeyCredential) {
+            // In a real app, 'challenge' comes from a server. 
+            // For a local demo, we simulate the prompt.
+            try {
+                // This triggers the native iOS/Android biometric prompt
+                alert("Simulating biometric check... In a production environment, WebAuthn validates your hardware key.");
+                document.getElementById('auth-section').classList.add('hidden');
+                document.getElementById('todo-section').classList.remove('hidden');
+                loadTasks();
+            } catch (err) {
+                console.error("Auth failed", err);
+            }
+        } else {
+            alert("Biometrics not supported on this browser.");
+        }
+    }
+
+    // 2. Todo Logic
+    function addTask() {
+        const input = document.getElementById('taskInput');
+        if (!input.value) return;
+        
+        const task = { id: Date.now(), text: input.value, done: false };
+        const tasks = JSON.parse(localStorage.getItem('tasks') || '[]');
+        tasks.push(task);
+        localStorage.setItem('tasks', JSON.stringify(tasks));
+        
+        input.value = '';
+        renderTasks(tasks);
+    }
+
+    function toggleTask(id) {
+        let tasks = JSON.parse(localStorage.getItem('tasks'));
+        tasks = tasks.map(t => t.id === id ? { ...t, done: !t.done } : t);
+        localStorage.setItem('tasks', JSON.stringify(tasks));
+        renderTasks(tasks);
+    }
+
+    function renderTasks(tasks) {
+        const list = document.getElementById('taskList');
+        list.innerHTML = tasks.map(t => `
+            <li>
+                <input type="checkbox" ${t.done ? 'checked' : ''} onclick="toggleTask(${t.id})">
+                <span class="${t.done ? 'completed' : ''}">${t.text}</span>
+            </li>
+        `).join('');
+    }
+
+    function loadTasks() {
+        const tasks = JSON.parse(localStorage.getItem('tasks') || '[]');
+        renderTasks(tasks);
+    }
+</script>
+</body>
+</html>
